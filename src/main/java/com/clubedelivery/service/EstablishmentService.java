@@ -1,23 +1,94 @@
 package com.clubedelivery.service;
 
+import com.clubedelivery.dto.EstablishmentRequest;
+import com.clubedelivery.dto.EstablishmentResponse;
+import com.clubedelivery.exception.InvalidRequestException;
+import com.clubedelivery.exception.ResourceNotFoundException;
 import com.clubedelivery.model.Establishment;
 import com.clubedelivery.repository.EstablishmentRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.persistence.criteria.Predicate;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 @Service
+@RequiredArgsConstructor
 public class EstablishmentService {
 
-    @Autowired
-    private EstablishmentRepository repository;
+    private static final Set<String> SORTABLE_FIELDS = Set.of("id", "name", "category", "createdAt");
 
-    public List<Establishment> listar(){
-        return repository.findAll();
+    private final EstablishmentRepository repository;
+
+    @Transactional(readOnly = true)
+    public Page<EstablishmentResponse> findAll(String category, String name, Pageable pageable) {
+        validateSort(pageable);
+        return repository.findAll(filter(category, name), pageable)
+                .map(EstablishmentResponse::from);
     }
 
-    public Establishment cadastrar(Establishment establishment){
-        return repository.save(establishment);
+    @Transactional(readOnly = true)
+    public EstablishmentResponse findById(Long id) {
+        return EstablishmentResponse.from(getOrThrow(id));
+    }
+
+    @Transactional
+    public EstablishmentResponse create(EstablishmentRequest request) {
+        Establishment establishment = new Establishment();
+        apply(establishment, request);
+        return EstablishmentResponse.from(repository.save(establishment));
+    }
+
+    @Transactional
+    public EstablishmentResponse update(Long id, EstablishmentRequest request) {
+        Establishment establishment = getOrThrow(id);
+        apply(establishment, request);
+        return EstablishmentResponse.from(establishment);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        repository.delete(getOrThrow(id));
+    }
+
+    private void validateSort(Pageable pageable) {
+        pageable.getSort().forEach(order -> {
+            if (!SORTABLE_FIELDS.contains(order.getProperty())) {
+                throw new InvalidRequestException("Campo de ordenação inválido: '" + order.getProperty()
+                        + "'. Use um destes: " + String.join(", ", SORTABLE_FIELDS));
+            }
+        });
+    }
+
+    private Establishment getOrThrow(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Estabelecimento " + id + " não encontrado"));
+    }
+
+    private void apply(Establishment target, EstablishmentRequest source) {
+        target.setName(source.name().trim());
+        target.setDescription(source.description());
+        target.setCategory(source.category().trim());
+        target.setImageUrl(source.imageUrl());
+    }
+
+    private Specification<Establishment> filter(String category, String name) {
+        return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (category != null && !category.isBlank()) {
+                predicates.add(cb.equal(cb.lower(root.get("category")), category.trim().toLowerCase()));
+            }
+            if (name != null && !name.isBlank()) {
+                predicates.add(cb.like(cb.lower(root.get("name")), "%" + name.trim().toLowerCase() + "%"));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
     }
 }
