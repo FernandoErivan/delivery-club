@@ -10,8 +10,8 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenApiConfig {
 
-    //Nome do esquema de seguranca, referenciado por @SecurityRequirement nos controllers.
-    public static final String BASIC_AUTH = "basicAuth";
+    // Nome do esquema de seguranca, referenciado por @SecurityRequirement nos controllers.
+    public static final String BEARER_AUTH = "bearerAuth";
 
     @Bean
     public OpenAPI clubeDeliveryOpenAPI() {
@@ -19,11 +19,12 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("Clube Delivery API")
                         .description("API do clube de promoções para plataforma de entregas")
-                        .version("0.1.0"))
-                .components(new Components().addSecuritySchemes(BASIC_AUTH,
+                        .version("0.2.0"))
+                .components(new Components().addSecuritySchemes(BEARER_AUTH,
                         new SecurityScheme()
                                 .type(SecurityScheme.Type.HTTP)
-                                .scheme("basic")
-                                .description("Admin temporário atualmente, mas que será substituído por JWT futuramente")));
+                                .scheme("bearer")
+                                .bearerFormat("JWT")
+                                .description("Faça login em /api/auth/login e cole aqui apenas o accessToken.")));
     }
 }

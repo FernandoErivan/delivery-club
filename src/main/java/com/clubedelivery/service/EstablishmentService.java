@@ -49,7 +49,7 @@ public class EstablishmentService {
     public EstablishmentResponse update(Long id, EstablishmentRequest request) {
         Establishment establishment = getOrThrow(id);
         apply(establishment, request);
-        return EstablishmentResponse.from(establishment);
+        return EstablishmentResponse.from(establishment); // entidade gerenciada: flush no commit
     }
 
     @Transactional

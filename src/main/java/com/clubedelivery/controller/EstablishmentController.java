@@ -44,7 +44,7 @@ public class EstablishmentController {
 
     @PostMapping
     @Operation(summary = "Cadastra um estabelecimento (admin)",
-            security = @SecurityRequirement(name = OpenApiConfig.BASIC_AUTH))
+               security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH))
     public ResponseEntity<EstablishmentResponse> create(@Valid @RequestBody EstablishmentRequest request) {
         EstablishmentResponse created = service.create(request);
         return ResponseEntity
@@ -54,7 +54,7 @@ public class EstablishmentController {
 
     @PutMapping("/{id}")
     @Operation(summary = "Atualiza um estabelecimento (admin)",
-            security = @SecurityRequirement(name = OpenApiConfig.BASIC_AUTH))
+               security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH))
     public EstablishmentResponse update(@PathVariable Long id,
                                         @Valid @RequestBody EstablishmentRequest request) {
         return service.update(id, request);
@@ -63,7 +63,7 @@ public class EstablishmentController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Remove um estabelecimento (admin)",
-            security = @SecurityRequirement(name = OpenApiConfig.BASIC_AUTH))
+               security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH))
     public void delete(@PathVariable Long id) {
         service.delete(id);
     }
