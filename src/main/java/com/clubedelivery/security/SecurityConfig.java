@@ -14,7 +14,6 @@ import org.springframework.security.web.SecurityFilterChain;
  // publico: health, Swagger, /api/auth/** e leitura de estabelecimentos/promocoes;
  // ADMIN: /api/admin/** e escrita em estabelecimentos;
  // qualquer outra rota exige usuario autenticado.
-
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {

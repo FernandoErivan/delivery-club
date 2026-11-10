@@ -19,7 +19,7 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("Clube Delivery API")
                         .description("API do clube de promoções para plataforma de entregas")
-                        .version("0.2.0"))
+                        .version("0.3.0"))
                 .components(new Components().addSecuritySchemes(BEARER_AUTH,
                         new SecurityScheme()
                                 .type(SecurityScheme.Type.HTTP)

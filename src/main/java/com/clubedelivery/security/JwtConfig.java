@@ -32,7 +32,7 @@ public class JwtConfig {
                 .build();
     }
 
-    //Converte a claim "roles" do token em authorities do Spring (ROLE_USER / ROLE_ADMIN).
+    // Converte a claim "roles" do token em authorities do Spring (ROLE_USER / ROLE_ADMIN).
     @Bean
     JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();

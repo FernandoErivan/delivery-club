@@ -2,10 +2,11 @@ package com.clubedelivery.service;
 
 import com.clubedelivery.dto.EstablishmentRequest;
 import com.clubedelivery.dto.EstablishmentResponse;
-import com.clubedelivery.exception.InvalidRequestException;
+import com.clubedelivery.exception.ConflictException;
 import com.clubedelivery.exception.ResourceNotFoundException;
 import com.clubedelivery.model.Establishment;
 import com.clubedelivery.repository.EstablishmentRepository;
+import com.clubedelivery.repository.PromotionRepository;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -25,10 +26,11 @@ public class EstablishmentService {
     private static final Set<String> SORTABLE_FIELDS = Set.of("id", "name", "category", "createdAt");
 
     private final EstablishmentRepository repository;
+    private final PromotionRepository promotionRepository;
 
     @Transactional(readOnly = true)
     public Page<EstablishmentResponse> findAll(String category, String name, Pageable pageable) {
-        validateSort(pageable);
+        SortValidator.validate(pageable, SORTABLE_FIELDS);
         return repository.findAll(filter(category, name), pageable)
                 .map(EstablishmentResponse::from);
     }
@@ -54,16 +56,12 @@ public class EstablishmentService {
 
     @Transactional
     public void delete(Long id) {
-        repository.delete(getOrThrow(id));
-    }
-
-    private void validateSort(Pageable pageable) {
-        pageable.getSort().forEach(order -> {
-            if (!SORTABLE_FIELDS.contains(order.getProperty())) {
-                throw new InvalidRequestException("Campo de ordenação inválido: '" + order.getProperty()
-                        + "'. Use um destes: " + String.join(", ", SORTABLE_FIELDS));
-            }
-        });
+        Establishment establishment = getOrThrow(id);
+        if (promotionRepository.existsByEstablishmentId(id)) {
+            throw new ConflictException(
+                    "O estabelecimento possui promoções vinculadas. Remova as promoções antes de excluí-lo.");
+        }
+        repository.delete(establishment);
     }
 
     private Establishment getOrThrow(Long id) {

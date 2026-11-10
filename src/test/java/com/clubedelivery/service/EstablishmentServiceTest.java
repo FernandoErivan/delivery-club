@@ -2,10 +2,12 @@ package com.clubedelivery.service;
 
 import com.clubedelivery.dto.EstablishmentRequest;
 import com.clubedelivery.dto.EstablishmentResponse;
+import com.clubedelivery.exception.ConflictException;
 import com.clubedelivery.exception.InvalidRequestException;
 import com.clubedelivery.exception.ResourceNotFoundException;
 import com.clubedelivery.model.Establishment;
 import com.clubedelivery.repository.EstablishmentRepository;
+import com.clubedelivery.repository.PromotionRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -29,6 +31,9 @@ class EstablishmentServiceTest {
 
     @Mock
     private EstablishmentRepository repository;
+
+    @Mock
+    private PromotionRepository promotionRepository;
 
     @InjectMocks
     private EstablishmentService service;
@@ -101,5 +106,15 @@ class EstablishmentServiceTest {
         assertThatThrownBy(() -> service.findAll(null, null, PageRequest.of(0, 10, Sort.by("string"))))
                 .isInstanceOf(InvalidRequestException.class)
                 .hasMessageContaining("string");
+    }
+
+    @Test
+    void deleteShouldBeBlockedWhenEstablishmentHasPromotions() {
+        Establishment e = existing(9L);
+        when(repository.findById(9L)).thenReturn(Optional.of(e));
+        when(promotionRepository.existsByEstablishmentId(9L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.delete(9L)).isInstanceOf(ConflictException.class);
+        verify(repository, never()).delete(any(Establishment.class));
     }
 }

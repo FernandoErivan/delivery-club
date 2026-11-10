@@ -7,8 +7,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
-// Garante que exista um administrador no banco. Idempotente: se o e-mail ja existir, nao faz nada
-// (alterar ADMIN_PASSWORD depois NAO muda a senha de um admin ja criado).
 
 @Slf4j
 @Component
@@ -36,6 +34,6 @@ public class AdminInitializer implements CommandLineRunner {
             return;
         }
         userService.create("Administrador", adminEmail, null, adminPassword, Role.ADMIN);
-            log.info("Administrador {} criado.", adminEmail);
+        log.info("Administrador {} criado.", adminEmail);
     }
 }
