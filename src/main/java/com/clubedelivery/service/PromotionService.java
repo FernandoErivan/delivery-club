@@ -35,7 +35,6 @@ public class PromotionService {
     private final EstablishmentRepository establishmentRepository;
     private final Clock clock;
 
-
     // Somente promoções disponiveis agora: ACTIVE, dentro do periodo e com saldo de resgates.
     @Transactional(readOnly = true)
     public Page<PromotionResponse> findPublic(String q, String category, Long establishmentId, Pageable pageable) {
@@ -57,7 +56,7 @@ public class PromotionService {
         return promotionRepository.findAll(spec, pageable).map(p -> PromotionResponse.from(p, now));
     }
 
-    // Detalhe publico: 404 para promocoes pausadas ou que ainda nao começaram. Expiradas continuam visiveis.
+    // Detalhe publico: 404 para promocoes pausadas ou que ainda nao comecaram. Expiradas continuam visiveis.
     @Transactional(readOnly = true)
     public PromotionResponse findPublicById(Long id) {
         Instant now = Instant.now(clock);
@@ -116,6 +115,14 @@ public class PromotionService {
         if (request.status() != null) {
             promotion.setStatus(request.status());
         }
+        return PromotionResponse.from(promotion, Instant.now(clock)); // entidade gerenciada: flush no commit
+    }
+
+    // Troca apenas o status (pausar, reativar ou encerrar), sem exigir os demais campos.
+    @Transactional
+    public PromotionResponse updateStatus(Long id, PromotionStatus status) {
+        Promotion promotion = getOrThrow(id);
+        promotion.setStatus(status);
         return PromotionResponse.from(promotion, Instant.now(clock)); // entidade gerenciada: flush no commit
     }
 

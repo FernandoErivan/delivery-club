@@ -191,4 +191,25 @@ class PromotionServiceTest {
                 .isInstanceOf(InvalidRequestException.class)
                 .hasMessageContaining("string");
     }
+
+    @Test
+    void updateStatusShouldPauseWithoutNeedingOtherFields() {
+        Promotion existing = promotion(5L, PromotionStatus.ACTIVE,
+                NOW.minus(Duration.ofDays(1)), NOW.plus(Duration.ofDays(5)));
+        when(promotionRepository.findById(5L)).thenReturn(Optional.of(existing));
+
+        PromotionResponse response = service.updateStatus(5L, PromotionStatus.PAUSED);
+
+        assertThat(response.status()).isEqualTo(PromotionStatus.PAUSED);
+        assertThat(response.available()).isFalse();
+        assertThat(existing.getTitle()).isEqualTo("Pizza em dobro");
+    }
+
+    @Test
+    void updateStatusShouldFailWhenPromotionDoesNotExist() {
+        when(promotionRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.updateStatus(99L, PromotionStatus.PAUSED))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
 }

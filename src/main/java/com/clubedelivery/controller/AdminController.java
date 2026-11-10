@@ -3,6 +3,7 @@ package com.clubedelivery.controller;
 import com.clubedelivery.config.OpenApiConfig;
 import com.clubedelivery.dto.PromotionRequest;
 import com.clubedelivery.dto.PromotionResponse;
+import com.clubedelivery.dto.PromotionStatusRequest;
 import com.clubedelivery.model.PromotionStatus;
 import com.clubedelivery.service.PromotionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -58,10 +59,17 @@ public class AdminController {
     }
 
     @PutMapping("/promotions/{id}")
-    @Operation(summary = "Atualiza uma promoção (use status PAUSED/ACTIVE para pausar/reativar)")
+    @Operation(summary = "Atualiza todos os dados de uma promoção (substituição completa)")
     public PromotionResponse updatePromotion(@PathVariable Long id,
                                              @Valid @RequestBody PromotionRequest request) {
         return promotionService.update(id, request);
+    }
+
+    @PatchMapping("/promotions/{id}/status")
+    @Operation(summary = "Atualiza uma promoção (use status PAUSED/ACTIVE para pausar/reativar)")
+    public PromotionResponse updatePromotionStatus(@PathVariable Long id,
+                                                   @Valid @RequestBody PromotionStatusRequest request) {
+        return promotionService.updateStatus(id, request.status());
     }
 
     @DeleteMapping("/promotions/{id}")
