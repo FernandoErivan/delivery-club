@@ -2,11 +2,13 @@ package com.clubedelivery.service;
 
 import com.clubedelivery.dto.PromotionRequest;
 import com.clubedelivery.dto.PromotionResponse;
+import com.clubedelivery.exception.ConflictException;
 import com.clubedelivery.exception.InvalidRequestException;
 import com.clubedelivery.exception.ResourceNotFoundException;
 import com.clubedelivery.model.Establishment;
 import com.clubedelivery.model.Promotion;
 import com.clubedelivery.model.PromotionStatus;
+import com.clubedelivery.repository.CouponRepository;
 import com.clubedelivery.repository.EstablishmentRepository;
 import com.clubedelivery.repository.PromotionRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,11 +43,14 @@ class PromotionServiceTest {
     @Mock
     private EstablishmentRepository establishmentRepository;
 
+    @Mock
+    private CouponRepository couponRepository;
+
     private PromotionService service;
 
     @BeforeEach
     void setUp() {
-        service = new PromotionService(promotionRepository, establishmentRepository,
+        service = new PromotionService(promotionRepository, establishmentRepository, couponRepository,
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -211,5 +216,16 @@ class PromotionServiceTest {
 
         assertThatThrownBy(() -> service.updateStatus(99L, PromotionStatus.PAUSED))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void deleteShouldBeBlockedWhenPromotionHasCoupons() {
+        Promotion p = promotion(3L, PromotionStatus.ACTIVE,
+                NOW.minus(Duration.ofDays(1)), NOW.plus(Duration.ofDays(5)));
+        when(promotionRepository.findById(3L)).thenReturn(Optional.of(p));
+        when(couponRepository.existsByPromotionId(3L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.delete(3L)).isInstanceOf(ConflictException.class);
+        verify(promotionRepository, never()).delete(any(Promotion.class));
     }
 }

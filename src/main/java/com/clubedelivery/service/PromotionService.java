@@ -2,11 +2,13 @@ package com.clubedelivery.service;
 
 import com.clubedelivery.dto.PromotionRequest;
 import com.clubedelivery.dto.PromotionResponse;
+import com.clubedelivery.exception.ConflictException;
 import com.clubedelivery.exception.InvalidRequestException;
 import com.clubedelivery.exception.ResourceNotFoundException;
 import com.clubedelivery.model.Establishment;
 import com.clubedelivery.model.Promotion;
 import com.clubedelivery.model.PromotionStatus;
+import com.clubedelivery.repository.CouponRepository;
 import com.clubedelivery.repository.EstablishmentRepository;
 import com.clubedelivery.repository.PromotionRepository;
 import jakarta.persistence.criteria.Join;
@@ -33,7 +35,10 @@ public class PromotionService {
 
     private final PromotionRepository promotionRepository;
     private final EstablishmentRepository establishmentRepository;
+    private final CouponRepository couponRepository;
     private final Clock clock;
+
+    // ---------------------------------------------------------------- publico
 
     // Somente promoções disponiveis agora: ACTIVE, dentro do periodo e com saldo de resgates.
     @Transactional(readOnly = true)
@@ -128,7 +133,12 @@ public class PromotionService {
 
     @Transactional
     public void delete(Long id) {
-        promotionRepository.delete(getOrThrow(id));
+        Promotion promotion = getOrThrow(id);
+        if (couponRepository.existsByPromotionId(id)) {
+            throw new ConflictException(
+                    "A promoção possui cupons resgatados e não pode ser excluída. Pause-a para retirá-la do clube.");
+        }
+        promotionRepository.delete(promotion);
     }
 
     // ---------------------------------------------------------------- helpers

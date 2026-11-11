@@ -7,8 +7,12 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.Optional;
 
 @Repository
@@ -25,4 +29,17 @@ public interface PromotionRepository
     Optional<Promotion> findById(Long id);
 
     boolean existsByEstablishmentId(Long establishmentId);
+
+
+     // Reserva UM resgate de forma atomica. Uma unica instrução SQL valida status, periodo e saldo,
+     // entao duas requisicoes simultaneas nunca ultrapassam o limite. Retorna 0 se indisponivel.
+    @Modifying
+    @Query("""
+            update Promotion p set p.redeemedCount = p.redeemedCount + 1
+            where p.id = :id
+              and p.status = com.clubedelivery.model.PromotionStatus.ACTIVE
+              and p.startsAt <= :now and p.expiresAt > :now
+              and (p.maxRedemptions is null or p.redeemedCount < p.maxRedemptions)
+            """)
+    int tryIncrementRedeemed(@Param("id") Long id, @Param("now") Instant now);
 }

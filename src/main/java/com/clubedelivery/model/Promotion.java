@@ -35,7 +35,7 @@ public class Promotion {
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
-    /** null = ilimitado. */
+    // null = ilimitado.
     @Column(name = "max_redemptions")
     private Integer maxRedemptions;
 
