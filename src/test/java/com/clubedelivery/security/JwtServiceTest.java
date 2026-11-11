@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
 // Teste de ida e volta: gera um token e valida com o mesmo segredo, sem subir o Spring.
 class JwtServiceTest {
 

@@ -1,10 +1,12 @@
 package com.clubedelivery.controller;
 
 import com.clubedelivery.config.OpenApiConfig;
+import com.clubedelivery.dto.DashboardResponse;
 import com.clubedelivery.dto.PromotionRequest;
 import com.clubedelivery.dto.PromotionResponse;
 import com.clubedelivery.dto.PromotionStatusRequest;
 import com.clubedelivery.model.PromotionStatus;
+import com.clubedelivery.service.DashboardService;
 import com.clubedelivery.service.PromotionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -22,15 +24,22 @@ import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 
-// Area administrativa (exige perfil ADMIN, definido em SecurityConfig). O dashboard entra em uma futura fase .
+// Área administrativa: exige perfil ADMIN (definido em SecurityConfig).
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
-@Tag(name = "Admin", description = "Gestão de promoções (ADMIN)")
+@Tag(name = "Admin", description = "Gestão de promoções e indicadores (ADMIN)")
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 public class AdminController {
 
     private final PromotionService promotionService;
+    private final DashboardService dashboardService;
+
+    @GetMapping("/dashboard")
+    @Operation(summary = "Indicadores do clube: usuários, promoções ativas, cupons, conversão e ranking")
+    public DashboardResponse dashboard(@RequestParam(defaultValue = "5") int top) {
+        return dashboardService.getDashboard(top);
+    }
 
     @GetMapping("/promotions")
     @Operation(summary = "Lista todas as promoções (inclui pausadas e expiradas)")
@@ -66,7 +75,7 @@ public class AdminController {
     }
 
     @PatchMapping("/promotions/{id}/status")
-    @Operation(summary = "Atualiza uma promoção (use status PAUSED/ACTIVE para pausar/reativar)")
+    @Operation(summary = "Pausa, reativa ou encerra uma promoção (envia só o status)")
     public PromotionResponse updatePromotionStatus(@PathVariable Long id,
                                                    @Valid @RequestBody PromotionStatusRequest request) {
         return promotionService.updateStatus(id, request.status());

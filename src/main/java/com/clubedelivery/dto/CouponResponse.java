@@ -19,7 +19,7 @@ public record CouponResponse(
                                    Long establishmentId, String establishmentName) {
     }
 
-    // Deve ser chamado dentro de transação (acessa promoção e estabelecimento, que sao LAZY).
+    // Deve ser chamado dentro de transação (acessa promoção e estabelecimento, que são LAZY).
     public static CouponResponse from(Coupon c, Instant usedAt, Instant now) {
         var p = c.getPromotion();
         var e = p.getEstablishment();

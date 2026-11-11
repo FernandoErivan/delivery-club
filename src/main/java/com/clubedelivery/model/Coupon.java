@@ -48,7 +48,7 @@ public class Coupon {
         return status;
     }
 
-    // Pode ser utilizado agora: nao usado e com a promoção ativa (nao pausada nem vencida).
+    // Pode ser utilizado agora: não usado e com a promocao ativa (não pausada nem vencida).
     public boolean isUsableAt(Instant now) {
         return status == CouponStatus.AVAILABLE
                 && promotion.effectiveStatus(now) == PromotionStatus.ACTIVE;

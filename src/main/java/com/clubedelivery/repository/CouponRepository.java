@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -31,7 +32,7 @@ public interface CouponRepository extends JpaRepository<Coupon, Long>, JpaSpecif
 
 
      // Marca como USED de forma atomica: so atualiza se ainda estiver AVAILABLE.
-     // Retorna 0 se outra requisicao já usou o cupom (evita uso duplo simultaneo).
+     // Retorna 0 se outra requisição já usou o cupom (evita uso duplo simultaneo).
 
     @Modifying
     @Query("""
@@ -39,4 +40,28 @@ public interface CouponRepository extends JpaRepository<Coupon, Long>, JpaSpecif
             where c.id = :id and c.status = com.clubedelivery.model.CouponStatus.AVAILABLE
             """)
     int markAsUsed(@Param("id") Long id);
+
+    // Linha do ranking de promoções (projeção).
+    interface PromotionRanking {
+        Long getPromotionId();
+
+        String getTitle();
+
+        String getEstablishmentName();
+
+        Long getRedemptions();
+
+        Long getUsages();
+    }
+
+    // Promocoes mais resgatadas, com quantos cupons já foram usados. O limite vem do Pageable.
+    @Query("""
+            select p.id as promotionId, p.title as title, e.name as establishmentName,
+                   count(c.id) as redemptions,
+                   count(case when c.status = com.clubedelivery.model.CouponStatus.USED then 1 end) as usages
+            from Coupon c join c.promotion p join p.establishment e
+            group by p.id, p.title, e.name
+            order by count(c.id) desc, p.id asc
+            """)
+    List<PromotionRanking> findTopPromotions(Pageable pageable);
 }

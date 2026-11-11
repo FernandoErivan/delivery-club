@@ -19,7 +19,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-// (rota inexistente, metodo nao permitido, JSON invalido...) mantenham o status correto.
+// (rota inexistente, metodo não permitido, JSON invalido...) mantenham o status correto.
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -78,7 +78,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, pd, headers, status, request);
     }
 
-    // Rede de seguranca: nunca vazar stack trace/detalhes internos para o cliente.
+    // Rede de segurança: nunca vazar stack trace/detalhes internos para o cliente.
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception ex) {
         log.error("Erro inesperado", ex);
