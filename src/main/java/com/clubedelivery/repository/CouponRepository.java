@@ -31,8 +31,8 @@ public interface CouponRepository extends JpaRepository<Coupon, Long>, JpaSpecif
     boolean existsByPromotionId(Long promotionId);
 
 
-     // Marca como USED de forma atomica: so atualiza se ainda estiver AVAILABLE.
-     // Retorna 0 se outra requisição já usou o cupom (evita uso duplo simultaneo).
+    // Marca como USED de forma atomica: so atualiza se ainda estiver AVAILABLE.
+    // Retorna 0 se outra requisição já usou o cupom (evita uso duplo simultaneo).
 
     @Modifying
     @Query("""

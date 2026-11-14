@@ -49,9 +49,8 @@ public class CouponService {
     private final UserService userService;
     private final Clock clock;
 
-
-     // Resgata uma promocao gerando um cupom para o usuario logado.
-     // Regras (todas no servidor): promocao disponivel, uma vez por usuario e controle de saldo atomico.
+    // Resgata uma promocao gerando um cupom para o usuario logado.
+    // Regras (todas no servidor): promocao disponivel, uma vez por usuario e controle de saldo atomico.
 
     @Transactional
     public CouponResponse redeem(String userEmail, Long promotionId) {
