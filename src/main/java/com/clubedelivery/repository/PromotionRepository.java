@@ -38,10 +38,8 @@ public interface PromotionRepository
             """)
     long countActiveAt(@Param("now") Instant now);
 
-
     // Reserva UM resgate de forma atomica. Uma unica instrução SQL valida status, periodo e saldo,
     // então duas requisicoes simultaneas nunca ultrapassam o limite. Retorna 0 se indisponivel.
-
     @Modifying
     @Query("""
             update Promotion p set p.redeemedCount = p.redeemedCount + 1

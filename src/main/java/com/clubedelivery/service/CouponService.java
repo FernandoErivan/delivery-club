@@ -51,7 +51,6 @@ public class CouponService {
 
     // Resgata uma promocao gerando um cupom para o usuario logado.
     // Regras (todas no servidor): promocao disponivel, uma vez por usuario e controle de saldo atomico.
-
     @Transactional
     public CouponResponse redeem(String userEmail, Long promotionId) {
         Instant now = Instant.now(clock);
@@ -134,10 +133,8 @@ public class CouponService {
         return page.map(c -> CouponResponse.from(c, usedAtByCoupon.get(c.getId()), now));
     }
 
-
-     // Utiliza o cupom (no sistema real, quem chama é o serviço de pedidos; aqui simula o pedido).
-     // Somente o dono pode usar, uma unica vez, e apenas com a promocao ativa.
-
+    // Utiliza o cupom (no sistema real, quem chama é o serviço de pedidos; aqui simula o pedido).
+    // Somente o dono pode usar, uma unica vez, e apenas com a promocao ativa.
     @Transactional
     public CouponResponse use(String userEmail, String rawCode) {
         Instant now = Instant.now(clock);

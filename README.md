@@ -57,3 +57,21 @@ curl -X POST http://localhost:8080/api/establishments \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"name":"Pizzaria Napoli","description":"Forno a lenha","category":"Pizza"}'
 ```
+
+## Front-end e CORS
+
+O front-end (React/TanStack, gerado no Lovable) fica em outro repositório e consome esta API. O navegador só permite as chamadas
+das origens listadas em `CORS_ALLOWED_ORIGINS` (padrão local: `http://localhost:8080`, `:5173` e `:3000`).
+Ao publicar o front, adicione a URL dele a essa variável no Render, sem barra no final.
+
+## Testes
+
+```bash
+./mvnw test
+```
+
+- **Unitários** (JUnit + Mockito): regras dos services, sem banco.
+- **Integração** (Testcontainers): sobem um PostgreSQL real em container, aplicam as migrations do Flyway e exercitam a API
+  inteira com autenticação JWT: cadastro e login, permissões por perfil, ciclo completo de promoções e cupons,
+  dashboard e **concorrência** (resgates simultâneos nunca ultrapassam o limite; duplo clique e uso duplo são barrados).
+  Exigem o **Docker em execução**. Os testes nunca usam o banco do Neon.

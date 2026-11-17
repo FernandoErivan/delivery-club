@@ -9,10 +9,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-
 // Sobe a aplicacao inteira contra um PostgreSQL real em container: se as migrations do Flyway
 // e o mapeamento das entidades (ddl-auto=validate) estiverem divergentes, este teste falha.
-
 class ClubeDeliveryApplicationTests extends IntegrationTestBase {
 
 	@Test
