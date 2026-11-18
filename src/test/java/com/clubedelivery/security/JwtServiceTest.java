@@ -56,4 +56,13 @@ class JwtServiceTest {
     void expirationSecondsShouldMatchConfiguredMinutes() {
         assertThat(jwtService.getExpirationSeconds()).isEqualTo(7200L);
     }
+
+    @Test
+    void everyTokenShouldHaveItsOwnUniqueId() {
+        Jwt first = decoder.decode(jwtService.generateToken(admin()));
+        Jwt second = decoder.decode(jwtService.generateToken(admin()));
+
+        assertThat(first.getId()).isNotBlank();
+        assertThat(second.getId()).isNotBlank().isNotEqualTo(first.getId());
+    }
 }

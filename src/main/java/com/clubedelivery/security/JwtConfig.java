@@ -1,12 +1,15 @@
 package com.clubedelivery.security;
 
+import com.clubedelivery.repository.RevokedTokenRepository;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -26,10 +29,15 @@ public class JwtConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(@Value("${app.jwt.secret}") String secret) {
-        return NimbusJwtDecoder.withSecretKey(secretKey(secret))
+    JwtDecoder jwtDecoder(@Value("${app.jwt.secret}") String secret, RevokedTokenRepository revokedTokens) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey(secret))
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
+        // Validacoes padrao (expiracao etc.) + recusa de tokens encerrados por logout
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefault(),
+                new RevokedTokenValidator(revokedTokens)));
+        return decoder;
     }
 
     // Converte a claim "roles" do token em authorities do Spring (ROLE_USER / ROLE_ADMIN).

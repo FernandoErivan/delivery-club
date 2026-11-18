@@ -21,7 +21,6 @@ import java.util.List;
 // Cria estabelecimentos e promoções de demonstracao para o portfolio.
 // Ativado apenas com SEED_DEMO_DATA=true (caso contrario, nao faz nada). Idempotente: pula estabelecimentos que já existem (por nome),
 // então reiniciar a aplicação nao duplica nada. As promoções duram 1 ano a partir da criação.
-
 @Slf4j
 @Component
 public class DemoDataInitializer implements CommandLineRunner {
