@@ -5,6 +5,7 @@ import com.clubedelivery.exception.InvalidRequestException;
 import com.clubedelivery.model.Role;
 import com.clubedelivery.repository.CouponRepository;
 import com.clubedelivery.repository.CouponUsageRepository;
+import com.clubedelivery.repository.EstablishmentRepository;
 import com.clubedelivery.repository.PromotionRepository;
 import com.clubedelivery.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +33,9 @@ class DashboardServiceTest {
     private UserRepository userRepository;
 
     @Mock
+    private EstablishmentRepository establishmentRepository;
+
+    @Mock
     private PromotionRepository promotionRepository;
 
     @Mock
@@ -44,7 +48,7 @@ class DashboardServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new DashboardService(userRepository, promotionRepository, couponRepository,
+        service = new DashboardService(userRepository, establishmentRepository, promotionRepository, couponRepository,
                 couponUsageRepository, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -62,6 +66,7 @@ class DashboardServiceTest {
     @Test
     void dashboardShouldAggregateIndicatorsAndRanking() {
         when(userRepository.countByRole(Role.USER)).thenReturn(12L);
+        when(establishmentRepository.count()).thenReturn(6L);
         when(promotionRepository.countActiveAt(NOW)).thenReturn(3L);
         when(couponRepository.count()).thenReturn(40L);
         when(couponUsageRepository.count()).thenReturn(10L);
@@ -73,6 +78,7 @@ class DashboardServiceTest {
 
         assertThat(response.generatedAt()).isEqualTo(NOW);
         assertThat(response.totalUsers()).isEqualTo(12L);
+        assertThat(response.totalEstablishments()).isEqualTo(6L);
         assertThat(response.activePromotions()).isEqualTo(3L);
         assertThat(response.couponsRedeemed()).isEqualTo(40L);
         assertThat(response.couponsUsed()).isEqualTo(10L);

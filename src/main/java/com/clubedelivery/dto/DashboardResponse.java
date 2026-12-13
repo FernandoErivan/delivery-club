@@ -6,6 +6,8 @@ import java.util.List;
 public record DashboardResponse(
         Instant generatedAt,
         long totalUsers,
+        // Estabelecimentos parceiros cadastrados (todos, com ou sem promoção).
+        long totalEstablishments,
         long activePromotions,
         long couponsRedeemed,
         long couponsUsed,

@@ -34,6 +34,7 @@ class DashboardIntegrationTest extends IntegrationTestBase {
         String after = dashboard(admin);
 
         assertThat(longAt(after, "$.totalUsers")).isEqualTo(longAt(before, "$.totalUsers") + 1);
+        assertThat(longAt(after, "$.totalEstablishments")).isEqualTo(longAt(before, "$.totalEstablishments") + 1);
         assertThat(longAt(after, "$.activePromotions")).isEqualTo(longAt(before, "$.activePromotions") + 1);
         assertThat(longAt(after, "$.couponsRedeemed")).isEqualTo(longAt(before, "$.couponsRedeemed") + 1);
         assertThat(longAt(after, "$.couponsUsed")).isEqualTo(longAt(before, "$.couponsUsed") + 1);

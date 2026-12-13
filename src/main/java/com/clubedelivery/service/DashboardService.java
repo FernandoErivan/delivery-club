@@ -6,6 +6,7 @@ import com.clubedelivery.exception.InvalidRequestException;
 import com.clubedelivery.model.Role;
 import com.clubedelivery.repository.CouponRepository;
 import com.clubedelivery.repository.CouponUsageRepository;
+import com.clubedelivery.repository.EstablishmentRepository;
 import com.clubedelivery.repository.PromotionRepository;
 import com.clubedelivery.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ public class DashboardService {
     private static final int MAX_TOP = 20;
 
     private final UserRepository userRepository;
+    private final EstablishmentRepository establishmentRepository;
     private final PromotionRepository promotionRepository;
     private final CouponRepository couponRepository;
     private final CouponUsageRepository couponUsageRepository;
@@ -47,6 +49,7 @@ public class DashboardService {
         return new DashboardResponse(
                 now,
                 userRepository.countByRole(Role.USER), // administradores não entram na conta
+                establishmentRepository.count(),
                 promotionRepository.countActiveAt(now),
                 redeemed,
                 used,
