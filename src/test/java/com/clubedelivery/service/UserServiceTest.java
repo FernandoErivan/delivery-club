@@ -59,4 +59,17 @@ class UserServiceTest {
                 .isInstanceOf(ConflictException.class);
         verify(userRepository, never()).save(any(User.class));
     }
+
+    @Test
+    void changePasswordShouldHashTheNewPasswordAndBumpTheVersion() {
+        User user = new User();
+        user.setPasswordHash("antigo");
+        user.setPasswordVersion(2);
+        when(passwordEncoder.encode("NovaSenha99")).thenReturn("NOVO-HASH");
+
+        userService.changePassword(user, "NovaSenha99");
+
+        assertThat(user.getPasswordHash()).isEqualTo("NOVO-HASH");
+        assertThat(user.getPasswordVersion()).isEqualTo(3);
+    }
 }

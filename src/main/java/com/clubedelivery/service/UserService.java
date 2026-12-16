@@ -61,6 +61,13 @@ public class UserService {
         return UserResponse.from(user); // entidade gerenciada: flush no commit
     }
 
+     // Troca a senha (BCrypt) e sobe a versao da senha, o que invalida TODOS os tokens JWT emitidos antes.
+     // Deve ser chamado dentro de transacao com um usuario gerenciado.
+    public void changePassword(User user, String rawPassword) {
+        user.setPasswordHash(passwordEncoder.encode(rawPassword));
+        user.setPasswordVersion(user.getPasswordVersion() + 1);
+    }
+
     private User getByEmailOrThrow(String email) {
         return userRepository.findByEmail(normalizeEmail(email))
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));

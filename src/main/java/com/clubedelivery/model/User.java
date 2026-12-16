@@ -19,7 +19,7 @@ public class User {
     @Column(nullable = false, length = 120)
     private String name;
 
-    // Sempre armazenado em minusculas e sem espacos nas pontas.
+    /** Sempre armazenado em minusculas e sem espacos nas pontas. */
     @Column(nullable = false, unique = true, length = 160)
     private String email;
 
@@ -33,6 +33,10 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Role role;
+
+    // Sobe a cada troca de senha; tokens emitidos em uma versao anterior sao recusados.
+    @Column(name = "password_version", nullable = false)
+    private int passwordVersion;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

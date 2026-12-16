@@ -18,7 +18,7 @@ import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Teste de ida e volta: gera um token e valida com o mesmo segredo, sem subir o Spring.
+/** Teste de ida e volta: gera um token e valida com o mesmo segredo, sem subir o Spring. */
 class JwtServiceTest {
 
     private static final String SECRET = "segredo-de-teste-com-mais-de-32-caracteres!!";
@@ -64,5 +64,16 @@ class JwtServiceTest {
 
         assertThat(first.getId()).isNotBlank();
         assertThat(second.getId()).isNotBlank().isNotEqualTo(first.getId());
+    }
+
+    @Test
+    void tokenShouldCarryThePasswordVersionOfTheUser() {
+        User user = admin();
+        user.setPasswordVersion(2);
+
+        Jwt jwt = decoder.decode(jwtService.generateToken(user));
+
+        Number version = jwt.getClaim("pv");
+        assertThat(version.intValue()).isEqualTo(2);
     }
 }

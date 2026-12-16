@@ -37,6 +37,7 @@ public class JwtService {
                 .expiresAt(now.plus(expirationMinutes, ChronoUnit.MINUTES))
                 .subject(user.getEmail())
                 .claim("uid", user.getId())
+                .claim("pv", user.getPasswordVersion()) // versao da senha: trocar a senha invalida este token
                 .claim("roles", List.of(user.getRole().name()))
                 .build();
 

@@ -1,6 +1,7 @@
 package com.clubedelivery.security;
 
 import com.clubedelivery.repository.RevokedTokenRepository;
+import com.clubedelivery.repository.UserRepository;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -29,14 +30,18 @@ public class JwtConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(@Value("${app.jwt.secret}") String secret, RevokedTokenRepository revokedTokens) {
+    JwtDecoder jwtDecoder(@Value("${app.jwt.secret}") String secret,
+                          RevokedTokenRepository revokedTokens,
+                          UserRepository users) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey(secret))
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
         // Validacoes padrao (expiracao etc.) + recusa de tokens encerrados por logout
+        // + recusa de tokens emitidos antes da ultima troca de senha
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefault(),
-                new RevokedTokenValidator(revokedTokens)));
+                new RevokedTokenValidator(revokedTokens),
+                new PasswordVersionValidator(users)));
         return decoder;
     }
 

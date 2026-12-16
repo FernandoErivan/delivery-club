@@ -4,6 +4,7 @@ import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -34,23 +35,29 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Base dos testes de integracao: sobe UM PostgreSQL real em container (compartilhado por todas as classes),
-// aplica as migrations do Flyway de verdade e valida o schema com o Hibernate (ddl-auto=validate).
-// Os valores abaixo sobrescrevem as propriedades da aplicação, então estes testes NUNCA tocam
-// o Banco Hospedado nem o conteúdo do seu .env.
+/**
+ * Base dos testes de integracao: sobe UM PostgreSQL real em container (compartilhado por todas as classes),
+ * aplica as migrations do Flyway de verdade e valida o schema com o Hibernate (ddl-auto=validate).
+ *
+ * Os valores abaixo sobrescrevem as propriedades da aplicacao, entao estes testes NUNCA tocam
+ * o Neon nem o conteudo do seu .env.
+ */
 @SpringBootTest(properties = {
         "app.jwt.secret=" + IntegrationTestBase.JWT_SECRET,
         "app.admin.email=" + IntegrationTestBase.ADMIN_EMAIL,
         "app.admin.password=" + IntegrationTestBase.ADMIN_PASSWORD,
         "app.cors.allowed-origins=" + IntegrationTestBase.ALLOWED_ORIGIN + ",https://outro-front-permitido.test",
-        "app.demo.enabled=false"
+        "app.demo.enabled=false",
+        "app.frontend-url=" + IntegrationTestBase.FRONTEND_URL
 })
+@Import(TestMailConfig.class)
 public abstract class IntegrationTestBase {
 
     protected static final String JWT_SECRET = "segredo-de-teste-de-integracao-com-mais-de-32-caracteres";
     protected static final String ADMIN_EMAIL = "admin-it@clubedelivery.test";
     protected static final String ADMIN_PASSWORD = "AdminTest1234";
     protected static final String ALLOWED_ORIGIN = "http://localhost:8080";
+    protected static final String FRONTEND_URL = "http://localhost:8080";
 
     protected static final String AUTH = "Authorization";
     protected static final MediaType JSON = MediaType.APPLICATION_JSON;
@@ -77,6 +84,10 @@ public abstract class IntegrationTestBase {
     private WebApplicationContext context;
 
     protected MockMvc mvc;
+
+    // E-mails "enviados" pela aplicacao durante os testes.
+    @Autowired
+    protected CapturingEmailService mailbox;
 
     @BeforeEach
     void setUpMockMvc() {
