@@ -83,6 +83,25 @@ resgate só em promoções ativas, no período e com saldo (o contador é atuali
 com requisições simultâneas); cupom usado uma única vez e somente pelo dono; promoção pausada ou vencida bloqueia o uso.
 O status `EXPIRED` do cupom é calculado a partir do prazo da promoção. Promoções com cupons resgatados não podem ser excluídas (pause-as).
 
+## Categorias de estabelecimento
+
+Um estabelecimento só pode ter uma das **23 categorias oficiais**, organizadas em 3 grupos:
+
+| Grupo | Categorias |
+|---|---|
+| Refeições e pratos | Brasileira, Marmita, Saudável, Vegetariana/Vegana, Massas, Carnes, Frutos do Mar, Japonesa, Chinesa, Árabe, Italiana |
+| Lanches rápidos | Lanches, Hambúrguer, Pizzaria, Pastel, Salgados, Hot Dog, Tapioca |
+| Doces e cafés | Doces e Bolos, Açaí, Sorvetes, Padaria, Cafeteria |
+
+- **Duas camadas de proteção:** o `EstablishmentService` recusa qualquer outra categoria (HTTP 400, com a lista das aceitas na mensagem)
+  e a constraint `chk_establishments_category` (migration V7) barra escritas que não passem pela API (SQL manual, scripts).
+- O texto é aceito sem diferenciar maiúsculas de minúsculas e ignorando espaços nas pontas, mas os **acentos precisam estar certos**.
+  O que fica gravado é sempre a grafia oficial (`"  pizzaria "` vira `Pizzaria`).
+- A lista existe em três lugares que precisam ficar iguais: o enum `EstablishmentCategory` (Java), a migration V7 e `src/lib/categories.ts`
+  no front-end. Para incluir uma categoria: adicione no enum, crie uma migration que recrie a constraint (`DROP CONSTRAINT` e
+  `ADD CONSTRAINT`) e atualize o front. Os testes de integração falham se alguma categoria do enum não for aceita pela constraint.
+- O filtro `?category=` continua aceitando qualquer texto (devolve lista vazia se a categoria não existir).
+
 Exemplo:
 ```bash
 TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login \
@@ -91,8 +110,27 @@ TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login \
 
 curl -X POST http://localhost:8080/api/establishments \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"name":"Pizzaria Napoli","description":"Forno a lenha","category":"Pizza"}'
+  -d '{"name":"Pizzaria Napoli","description":"Forno a lenha","category":"Pizzaria"}'
 ```
+
+## Banco de dados
+
+O schema é versionado com Flyway (`src/main/resources/db/migration`). As migrations rodam sozinhas na inicialização e o Hibernate
+apenas **valida** o schema (`ddl-auto=validate`).
+
+| Migration | O que cria ou altera |
+|---|---|
+| `V1__create_establishments` | Tabela `establishments` |
+| `V2__create_users` | Tabela `users` |
+| `V3__create_promotions` | Tabela `promotions` |
+| `V4__create_coupons` | Tabelas `coupons` e `coupon_usages` |
+| `V5__create_revoked_tokens` | Tabela `revoked_tokens` (logout com revogação de JWT) |
+| `V6__password_reset` | Coluna `users.password_version` e tabela `password_reset_tokens` |
+| `V7__establishment_category_check` | Constraint `chk_establishments_category` (categorias oficiais) |
+
+> A V7 **para com uma mensagem clara** se existir estabelecimento com categoria fora da lista, sem alterar nenhum dado. Antes de
+> publicá-la em um banco que já tem dados, confira com:
+> `SELECT category, count(*) FROM establishments GROUP BY category ORDER BY category;`
 
 ## Front-end e CORS
 

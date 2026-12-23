@@ -45,9 +45,11 @@ class CatalogIntegrationTest extends IntegrationTestBase {
     @Test
     void publicListShouldFilterByCategoryAndEstablishment() throws Exception {
         String admin = adminToken();
-        String category = "Categoria" + shortId();
+        // As categorias agora são fixas e o banco dos testes é compartilhado: "Tapioca" e "Pastel" ficam
+        // reservadas a este teste (nenhum outro cria promoções nelas), para o filtro devolver só o que criamos aqui.
+        String category = "Tapioca";
         long establishment = createEstablishment(admin, category);
-        long otherEstablishment = createEstablishment(admin, "Outra" + shortId());
+        long otherEstablishment = createEstablishment(admin, "Pastel");
         String title = "Filtro-" + shortId();
         createPromotion(admin, establishment, title, null);
         createPromotion(admin, otherEstablishment, "Outra-" + shortId(), null);

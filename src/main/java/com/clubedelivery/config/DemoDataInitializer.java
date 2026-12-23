@@ -18,7 +18,8 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
-// Cria estabelecimentos e promoções de demonstracao para o portfolio.
+// Cria estabelecimentos e promoções de demonstracao para o portfolio. As categorias precisam ser da lista oficial
+// (EstablishmentCategory): o EstablishmentService recusa qualquer outra.
 // Ativado apenas com SEED_DEMO_DATA=true (caso contrario, nao faz nada). Idempotente: pula estabelecimentos que já existem (por nome),
 // então reiniciar a aplicação nao duplica nada. As promoções duram 1 ano a partir da criação.
 @Slf4j
@@ -33,7 +34,7 @@ public class DemoDataInitializer implements CommandLineRunner {
     }
 
     private static final List<DemoEstablishment> DEMO = List.of(
-            new DemoEstablishment("Pizzaria Napoli", "Pizzas de forno a lenha com massa de fermentação natural.", "Pizza", List.of(
+            new DemoEstablishment("Pizzaria Napoli", "Pizzas de forno a lenha com massa de fermentação natural.", "Pizzaria", List.of(
                     new DemoPromotion("Pizza grande com 30% OFF", "Válido para qualquer sabor tradicional.", 30, null),
                     new DemoPromotion("Borda recheada com 15% OFF", "Limitado aos primeiros 100 pedidos.", 15, 100))),
             new DemoEstablishment("Burger House", "Hambúrgueres artesanais com ingredientes frescos.", "Hambúrguer", List.of(
@@ -41,11 +42,11 @@ public class DemoDataInitializer implements CommandLineRunner {
                     new DemoPromotion("Primeira compra com 25% OFF", "Exclusivo para novos clientes.", 25, 200))),
             new DemoEstablishment("Sushi Kenzo", "Culinária japonesa tradicional e contemporânea.", "Japonesa", List.of(
                     new DemoPromotion("Combinado para 2 com 15% OFF", "Vinte peças variadas.", 15, 50))),
-            new DemoEstablishment("Doce Tentação", "Bolos, tortas e sobremesas para todos os momentos.", "Sobremesas", List.of(
+            new DemoEstablishment("Doce Tentação", "Bolos, tortas e sobremesas para todos os momentos.", "Doces e Bolos", List.of(
                     new DemoPromotion("Sobremesa com 50% OFF", "Metade do preço na segunda sobremesa.", 50, 30))),
             new DemoEstablishment("Empório Verde", "Refeições saudáveis, bowls e sucos naturais.", "Saudável", List.of(
                     new DemoPromotion("Bowl + suco com 10% OFF", "Combinação do dia.", 10, null))),
-            new DemoEstablishment("Churrasco do Gaúcho", "Cortes selecionados na brasa.", "Churrasco", List.of(
+            new DemoEstablishment("Churrasco do Gaúcho", "Cortes selecionados na brasa.", "Carnes", List.of(
                     new DemoPromotion("Rodízio com 20% OFF", "Válido de segunda a quinta.", 20, 40)))
     );
 

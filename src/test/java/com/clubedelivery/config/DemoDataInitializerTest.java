@@ -3,6 +3,7 @@ package com.clubedelivery.config;
 import com.clubedelivery.dto.EstablishmentRequest;
 import com.clubedelivery.dto.EstablishmentResponse;
 import com.clubedelivery.dto.PromotionRequest;
+import com.clubedelivery.model.EstablishmentCategory;
 import com.clubedelivery.model.Role;
 import com.clubedelivery.repository.EstablishmentRepository;
 import com.clubedelivery.service.EstablishmentService;
@@ -10,6 +11,7 @@ import com.clubedelivery.service.PromotionService;
 import com.clubedelivery.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -17,6 +19,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -66,6 +69,22 @@ class DemoDataInitializerTest {
         verify(establishmentService, times(6)).create(any(EstablishmentRequest.class));
         verify(promotionService, times(8)).create(any(PromotionRequest.class));
         verify(userService, never()).create(anyString(), anyString(), any(), anyString(), any(Role.class));
+    }
+
+    @Test
+    void demoEstablishmentsShouldOnlyUseOfficialCategories() {
+        when(establishmentRepository.existsByNameIgnoreCase(anyString())).thenReturn(false);
+        when(establishmentService.create(any(EstablishmentRequest.class)))
+                .thenReturn(new EstablishmentResponse(1L, "x", "d", "c", null));
+
+        initializer(true, "").run();
+
+        ArgumentCaptor<EstablishmentRequest> captor = ArgumentCaptor.forClass(EstablishmentRequest.class);
+        verify(establishmentService, times(6)).create(captor.capture());
+        // O EstablishmentService recusa categorias fora da lista; aqui garantimos que a demo não depende disso.
+        assertThat(captor.getAllValues())
+                .extracting(EstablishmentRequest::category)
+                .allSatisfy(category -> assertThat(EstablishmentCategory.labels()).contains(category));
     }
 
     @Test

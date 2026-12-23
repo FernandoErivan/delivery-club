@@ -76,7 +76,7 @@ class CouponServiceTest {
         Establishment e = new Establishment();
         e.setId(1L);
         e.setName("Pizzaria Napoli");
-        e.setCategory("Pizza");
+        e.setCategory("Pizzaria");
 
         Promotion p = new Promotion();
         p.setId(5L);

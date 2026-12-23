@@ -161,7 +161,7 @@ public abstract class IntegrationTestBase {
     }
 
     protected long createEstablishment(String adminToken) throws Exception {
-        return createEstablishment(adminToken, "Pizza");
+        return createEstablishment(adminToken, "Pizzaria");
     }
 
     // Promoção válida agora (começou ontem, términa em 7 dias). maxRedemptions null = ilimitado.

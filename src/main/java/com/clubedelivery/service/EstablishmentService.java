@@ -3,8 +3,10 @@ package com.clubedelivery.service;
 import com.clubedelivery.dto.EstablishmentRequest;
 import com.clubedelivery.dto.EstablishmentResponse;
 import com.clubedelivery.exception.ConflictException;
+import com.clubedelivery.exception.InvalidRequestException;
 import com.clubedelivery.exception.ResourceNotFoundException;
 import com.clubedelivery.model.Establishment;
+import com.clubedelivery.model.EstablishmentCategory;
 import com.clubedelivery.repository.EstablishmentRepository;
 import com.clubedelivery.repository.PromotionRepository;
 import jakarta.persistence.criteria.Predicate;
@@ -71,10 +73,20 @@ public class EstablishmentService {
     }
 
     private void apply(Establishment target, EstablishmentRequest source) {
+        String category = resolveCategory(source.category()); // valida antes de alterar qualquer campo
         target.setName(source.name().trim());
         target.setDescription(source.description());
-        target.setCategory(source.category().trim());
+        target.setCategory(category);
         target.setImageUrl(source.imageUrl());
+    }
+
+    // So categorias da lista oficial. A grafia gravada é sempre a oficial ("  pizzaria " vira "Pizzaria").
+    private String resolveCategory(String requested) {
+        return EstablishmentCategory.fromLabel(requested)
+                .map(EstablishmentCategory::label)
+                .orElseThrow(() -> new InvalidRequestException(
+                        "Categoria inválida. Categorias aceitas: "
+                                + String.join(", ", EstablishmentCategory.labels()) + "."));
     }
 
     private Specification<Establishment> filter(String category, String name) {

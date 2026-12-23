@@ -42,12 +42,12 @@ class EstablishmentServiceTest {
         Establishment e = new Establishment();
         e.setId(id);
         e.setName("Pizzaria Antiga");
-        e.setCategory("Pizza");
+        e.setCategory("Pizzaria");
         return e;
     }
 
     @Test
-    void createShouldTrimAndPersist() {
+    void createShouldTrimAndPersistWithTheOfficialCategorySpelling() {
         when(repository.save(any(Establishment.class))).thenAnswer(inv -> {
             Establishment e = inv.getArgument(0);
             e.setId(1L);
@@ -55,11 +55,36 @@ class EstablishmentServiceTest {
         });
 
         EstablishmentResponse response = service.create(
-                new EstablishmentRequest("  Burger House ", "Artesanal", " Hamburguer ", null));
+                new EstablishmentRequest("  Burger House ", "Artesanal", " hambúrguer ", null));
 
         assertThat(response.id()).isEqualTo(1L);
         assertThat(response.name()).isEqualTo("Burger House");
-        assertThat(response.category()).isEqualTo("Hamburguer");
+        assertThat(response.category()).isEqualTo("Hambúrguer");
+    }
+
+    @Test
+    void createShouldRejectCategoryOutsideTheOfficialList() {
+        assertThatThrownBy(() -> service.create(
+                new EstablishmentRequest("Burger House", null, "Hamburguer", null)))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessageContaining("Categoria inválida")
+                .hasMessageContaining("Hambúrguer"); // a mensagem lista as categorias aceitas
+
+        verify(repository, never()).save(any(Establishment.class));
+    }
+
+    @Test
+    void updateShouldRejectCategoryOutsideTheOfficialListWithoutChangingAnything() {
+        Establishment e = existing(5L);
+        when(repository.findById(5L)).thenReturn(Optional.of(e));
+
+        assertThatThrownBy(() -> service.update(5L,
+                new EstablishmentRequest("Outro Nome", "Outra descrição", "Pizza", null)))
+                .isInstanceOf(InvalidRequestException.class);
+
+        assertThat(e.getName()).isEqualTo("Pizzaria Antiga");
+        assertThat(e.getDescription()).isNull();
+        assertThat(e.getCategory()).isEqualTo("Pizzaria");
     }
 
     @Test
@@ -77,7 +102,7 @@ class EstablishmentServiceTest {
         when(repository.findById(5L)).thenReturn(Optional.of(e));
 
         EstablishmentResponse response = service.update(5L,
-                new EstablishmentRequest("Nova Pizzaria", "Forno a lenha", "Pizza", "http://img/x.png"));
+                new EstablishmentRequest("Nova Pizzaria", "Forno a lenha", "Pizzaria", "http://img/x.png"));
 
         assertThat(response.name()).isEqualTo("Nova Pizzaria");
         assertThat(e.getImageUrl()).isEqualTo("http://img/x.png");

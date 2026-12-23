@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SecurityIntegrationTest extends IntegrationTestBase {
 
     private static final String NEW_ESTABLISHMENT = """
-            {"name":"Lanchonete Seguranca","category":"Lanche"}
+            {"name":"Lanchonete Seguranca","category":"Lanches"}
             """;
 
     @Test
