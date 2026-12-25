@@ -1,5 +1,6 @@
 # Clube Delivery — API
 
+[![CI](https://github.com/FernandoErivan/delivery-club/actions/workflows/ci.yml/badge.svg)](https://github.com/FernandoErivan/delivery-club/actions/workflows/ci.yml)
 ![Java 21](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot 4.1](https://img.shields.io/badge/Spring_Boot-4.1-6DB33F)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-336791)
@@ -8,7 +9,7 @@
 
 API REST de um **clube de promoções e cupons para uma empresa de entregas**: os clientes descobrem promoções de restaurantes parceiros, resgatam um cupom e o usam no pedido; a administração gerencia parceiros e promoções e acompanha os resultados em um painel de indicadores.
 
-É um projeto de portfólio **em produção**, dividido em dois repositórios: esta API e o [front-end](https://github.com/FernandoErivan/clube-delivery) (React).
+É um projeto **em produção**, dividido em dois repositórios: esta API e o [front-end](https://github.com/FernandoErivan/clube-delivery) (React).
 
 **Neste README:**
 [Demonstração](#demonstração) ·
@@ -420,6 +421,13 @@ São **145 testes automatizados** (92 unitários e 53 de integração, contados 
 
 Os testes de integração exigem o **Docker em execução** e nunca usam o banco do Neon.
 
+### Integração contínua
+
+A cada push na `main` e a cada pull request, o **GitHub Actions** (`.github/workflows/ci.yml`) roda dois jobs em paralelo:
+
+- **Testes:** `./mvnw verify` com Java 21, incluindo os testes de integração com Testcontainers (o Docker já vem nos servidores do GitHub). Se algo falhar, os relatórios do Surefire ficam disponíveis como artefato da execução por 7 dias.
+- **Imagem Docker:** constrói o mesmo `Dockerfile` usado no Render, sem publicar nada, para garantir que o deploy não vai quebrar por causa da imagem.
+
 ## Deploy
 
 - **API no Render**, como container Docker (plano gratuito), com health check em `/actuator/health` e as variáveis configuradas no painel.
@@ -440,7 +448,6 @@ Limitações conhecidas:
 
 Próximos passos:
 
-- Pipeline no **GitHub Actions** rodando os testes a cada push.
 - Trocar a senha estando logado.
 - Domínio próprio, para melhorar a entrega dos e-mails.
 - Opcional: endpoint para o front buscar a lista de categorias da API, em vez de manter uma cópia.
