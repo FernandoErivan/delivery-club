@@ -34,7 +34,6 @@ public enum EstablishmentCategory {
     PASTEL("Pastel"),
     SALGADOS("Salgados"),
     HOT_DOG("Hot Dog"),
-    TAPIOCA("Tapioca"),
 
     // Doces e cafés
     DOCES_E_BOLOS("Doces e Bolos"),
@@ -55,8 +54,8 @@ public enum EstablishmentCategory {
     }
 
 
-     // Encontra a categoria pelo texto, ignorando espaços nas pontas e diferença entre maiúsculas e minúsculas
-     // ("  pizzaria " vale como "Pizzaria"). Os acentos precisam estar certos ("Hamburguer" não vale).
+    // Encontra a categoria pelo texto, ignorando espaços nas pontas e diferença entre maiúsculas e minúsculas
+    // ("  pizzaria " vale como "Pizzaria"). Os acentos precisam estar certos ("Hamburguer" não vale).
 
     public static Optional<EstablishmentCategory> fromLabel(String value) {
         if (value == null) {

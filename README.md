@@ -132,7 +132,7 @@ erDiagram
         bigint id PK
         varchar name "NOT NULL, até 120"
         varchar description "até 500"
-        varchar category "NOT NULL, CHECK da V7: 23 categorias oficiais"
+        varchar category "NOT NULL, CHECK (V7, recriada na V8): 22 categorias oficiais"
         varchar image_url "até 500"
         timestamptz created_at
     }
@@ -195,7 +195,8 @@ erDiagram
 | `V4__create_coupons` | Tabelas `coupons` e `coupon_usages` | `code` único; **`UNIQUE (user_id, promotion_id)`** (um cupom por pessoa e promoção); `coupon_usages.coupon_id` único (cupom usado uma só vez) |
 | `V5__create_revoked_tokens` | Tabela `revoked_tokens` | Chave primária no `jti`; índice em `expires_at` para a limpeza |
 | `V6__password_reset` | Coluna `users.password_version` e tabela `password_reset_tokens` | `token_hash` único; remoção em cascata ao excluir o usuário; índice por `(user_id, created_at)` |
-| `V7__establishment_category_check` | Constraint `chk_establishments_category` | `category` só aceita uma das **23 categorias oficiais** |
+| `V7__establishment_category_check` | Constraint `chk_establishments_category` | `category` só aceita uma das categorias oficiais (eram 23) |
+| `V8__remove_tapioca_category` | Recria a constraint sem a categoria *Tapioca* | `category` só aceita uma das **22 categorias oficiais**; estabelecimentos que estavam em *Tapioca* passam para *Lanches* |
 
 > A V7 **para com uma mensagem clara** se existir estabelecimento com categoria fora da lista, sem alterar nenhum dado. Antes de publicá-la em um banco que já tem dados, confira com `SELECT category, count(*) FROM establishments GROUP BY category ORDER BY category;`.
 >
@@ -219,17 +220,17 @@ erDiagram
 
 ### Estabelecimentos e categorias
 
-Um estabelecimento só pode ter uma das **23 categorias oficiais**, em 3 grupos:
+Um estabelecimento só pode ter uma das **22 categorias oficiais**, em 3 grupos:
 
 | Grupo | Categorias |
 |---|---|
 | Refeições e pratos | Brasileira, Marmita, Saudável, Vegetariana/Vegana, Massas, Carnes, Frutos do Mar, Japonesa, Chinesa, Árabe, Italiana |
-| Lanches rápidos | Lanches, Hambúrguer, Pizzaria, Pastel, Salgados, Hot Dog, Tapioca |
+| Lanches rápidos | Lanches, Hambúrguer, Pizzaria, Pastel, Salgados, Hot Dog |
 | Doces e cafés | Doces e Bolos, Açaí, Sorvetes, Padaria, Cafeteria |
 
-- **Duas camadas de proteção:** o `EstablishmentService` recusa qualquer outra categoria (HTTP 400, com a lista das aceitas na mensagem) e a constraint `chk_establishments_category` (V7) barra escritas que não passem pela API (SQL manual, scripts).
+- **Duas camadas de proteção:** o `EstablishmentService` recusa qualquer outra categoria (HTTP 400, com a lista das aceitas na mensagem) e a constraint `chk_establishments_category` (criada na V7 e recriada na V8) barra escritas que não passem pela API (SQL manual, scripts).
 - O texto é aceito sem diferenciar maiúsculas de minúsculas e ignorando espaços nas pontas, mas os **acentos precisam estar certos**. O que fica gravado é sempre a grafia oficial (`"  pizzaria "` vira `Pizzaria`).
-- A lista existe em três lugares que precisam ficar iguais: o enum `EstablishmentCategory` (Java), a migration V7 e `src/lib/categories.ts` no front-end. Para incluir, renomear ou remover uma categoria: altere o enum, crie uma migration que recrie a constraint (`DROP CONSTRAINT` e `ADD CONSTRAINT`, movendo antes os dados existentes, no caso de renomear ou remover) e atualize o front. Os testes de integração falham se alguma categoria do enum não for aceita pela constraint.
+- A lista existe em três lugares que precisam ficar iguais: o enum `EstablishmentCategory` (Java), a constraint do banco (a migration mais recente que a recria, hoje a V8) e `src/lib/categories.ts` no front-end. Para incluir, renomear ou remover uma categoria: altere o enum, crie uma migration que recrie a constraint (`DROP CONSTRAINT` e `ADD CONSTRAINT`, movendo antes os dados existentes, no caso de renomear ou remover) e atualize o front. Os testes de integração falham se alguma categoria do enum não for aceita pela constraint.
 - O filtro `?category=` aceita qualquer texto, sem diferenciar maiúsculas de minúsculas (devolve lista vazia se a categoria não existir).
 - Um estabelecimento com promoções vinculadas **não pode ser excluído** (409).
 
@@ -414,7 +415,7 @@ curl -X POST http://localhost:8080/api/establishments \
 ./mvnw test
 ```
 
-São **145 testes automatizados** (92 unitários e 53 de integração, contados nos métodos `@Test`):
+São **146 testes automatizados** (92 unitários e 54 de integração, contados nos métodos `@Test`):
 
 - **Unitários** (JUnit 5 e Mockito, sem banco): regras dos services, geração e validação do JWT, revogação de token, versão da senha, envio de e-mail, dados de demonstração e a lista de categorias.
 - **Integração** (Testcontainers): sobem um **PostgreSQL 17 real** em container, aplicam as migrations do Flyway e exercitam a API inteira com autenticação JWT: cadastro e login, permissões por perfil, CORS, catálogo e filtros, ciclo completo de promoções e cupons, logout, recuperação de senha, categorias (incluindo a constraint da V7) e dashboard. Cobrem também a **concorrência**: resgates simultâneos nunca ultrapassam o limite, e duplo clique e uso duplo são barrados.

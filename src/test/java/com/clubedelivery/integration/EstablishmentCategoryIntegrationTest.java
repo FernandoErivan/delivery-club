@@ -15,7 +15,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Categorias de estabelecimento: só a lista oficial vale, na API (service) e no banco (constraint da V7).
+// Categorias de estabelecimento: só a lista oficial vale, na API (service) e no banco (constraint criada na V7
+// e recriada pelas migrations seguintes).
 class EstablishmentCategoryIntegrationTest extends IntegrationTestBase {
 
     @Autowired
@@ -31,7 +32,7 @@ class EstablishmentCategoryIntegrationTest extends IntegrationTestBase {
     void everyOfficialCategoryShouldBeAcceptedByTheApiAndTheDatabase() throws Exception {
         String admin = adminToken();
 
-        // Se a lista da constraint (V7) estiver diferente da do enum, o INSERT de alguma delas falha aqui.
+        // Se a lista da constraint do banco estiver diferente da do enum, o INSERT de alguma delas falha aqui.
         for (EstablishmentCategory category : EstablishmentCategory.values()) {
             MvcResult result = mvc.perform(post("/api/establishments")
                             .header(AUTH, bearer(admin)).contentType(JSON)
@@ -61,6 +62,17 @@ class EstablishmentCategoryIntegrationTest extends IntegrationTestBase {
         mvc.perform(get("/api/establishments").param("name", name))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isEmpty());
+    }
+
+    @Test
+    void removedCategoryShouldNoLongerBeAccepted() throws Exception {
+        String admin = adminToken();
+
+        // "Tapioca" fazia parte da lista até a V8; hoje precisa ser recusada pela API.
+        mvc.perform(post("/api/establishments")
+                        .header(AUTH, bearer(admin)).contentType(JSON)
+                        .content(establishmentBody("Cat Removida " + shortId(), "Tapioca")))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -103,7 +115,7 @@ class EstablishmentCategoryIntegrationTest extends IntegrationTestBase {
         String name = "Cat Banco " + shortId();
 
         // O banco compara o texto exatamente: quem ajusta caixa e espaços é a API, não a constraint.
-        for (String invalid : new String[]{"Categoria Inventada", "pizzaria", ""}) {
+        for (String invalid : new String[]{"Categoria Inventada", "pizzaria", "Tapioca", ""}) {
             assertThatThrownBy(() -> jdbc.update(
                     "INSERT INTO establishments (name, category) VALUES (?, ?)", name, invalid))
                     .isInstanceOf(DataAccessException.class)

@@ -9,14 +9,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class EstablishmentCategoryTest {
 
-    // Esta lista é o "contrato": precisa ser a mesma da migration V7 e de src/lib/categories.ts, no front.
-    // Se este teste falhar porque você mudou a lista de propósito, atualize também a V7 (nova migration) e o front.
+    // Esta lista é o "contrato": precisa ser a mesma da constraint do banco (a migration mais recente que a
+    // recria, hoje a V8) e de src/lib/categories.ts, no front.
+    // Se este teste falhar porque você mudou a lista de propósito, crie também uma migration nova e atualize o front.
     @Test
     void shouldExposeTheOfficialListInOrder() {
         assertThat(EstablishmentCategory.labels()).containsExactly(
                 "Brasileira", "Marmita", "Saudável", "Vegetariana/Vegana", "Massas", "Carnes",
                 "Frutos do Mar", "Japonesa", "Chinesa", "Árabe", "Italiana",
-                "Lanches", "Hambúrguer", "Pizzaria", "Pastel", "Salgados", "Hot Dog", "Tapioca",
+                "Lanches", "Hambúrguer", "Pizzaria", "Pastel", "Salgados", "Hot Dog",
                 "Doces e Bolos", "Açaí", "Sorvetes", "Padaria", "Cafeteria");
     }
 
@@ -52,8 +53,8 @@ class EstablishmentCategoryTest {
 
     @Test
     void fromLabelShouldRejectWhatIsNotInTheList() {
-        // Categorias antigas, grafia sem acento, nome de restaurante e entradas vazias.
-        for (String invalid : new String[]{"Pizza", "Sobremesas", "Churrasco", "Hamburguer", "Acai",
+        // Categorias antigas ou removidas (Tapioca saiu na V8), grafia sem acento, nome de restaurante e entradas vazias.
+        for (String invalid : new String[]{"Pizza", "Sobremesas", "Churrasco", "Tapioca", "Hamburguer", "Acai",
                 "Pizzaria Napoli", "", "   ", null}) {
             assertThat(EstablishmentCategory.fromLabel(invalid)).as("valor: %s", invalid).isEmpty();
         }
