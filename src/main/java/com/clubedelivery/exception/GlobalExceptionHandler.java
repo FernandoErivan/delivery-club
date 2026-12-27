@@ -39,6 +39,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
     }
 
+    // Regra de negocio de um campo especifico (ex.: senha atual incorreta): 422 com o campo em "fields".
+    @ExceptionHandler(FieldBusinessException.class)
+    public ProblemDetail handleFieldBusiness(FieldBusinessException ex) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+        pd.setProperty("fields", Map.of(ex.getField(), ex.getMessage()));
+        return pd;
+    }
+
     @ExceptionHandler(ConflictException.class)
     public ProblemDetail handleConflict(ConflictException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());

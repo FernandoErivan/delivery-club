@@ -50,7 +50,8 @@ public class AuthService {
         return buildResponse(found.get());
     }
 
-    private AuthResponse buildResponse(User user) {
+    // Visivel no pacote: o PasswordChangeService tambem precisa emitir um token novo.
+    AuthResponse buildResponse(User user) {
         return new AuthResponse(
                 jwtService.generateToken(user),
                 TOKEN_TYPE,

@@ -87,7 +87,7 @@ A API não tem interface própria (a documentação interativa está no Swagger,
 
 **Usuário logado**
 - **Resgatar** o cupom de uma promoção (um por pessoa em cada promoção) e **usá-lo** uma única vez.
-- Ver o histórico de cupons, com filtro por status; editar nome e telefone; encerrar a sessão (logout que revoga o token).
+- Ver o histórico de cupons, com filtro por status; editar nome e telefone; **trocar a senha** (sem sair do aparelho atual); encerrar a sessão (logout que revoga o token).
 
 **Administrador**
 - Gerenciar **estabelecimentos** (com categorias oficiais) e **promoções** (cadastrar, editar, pausar, reativar, encerrar, excluir).
@@ -267,6 +267,16 @@ flowchart TD
 - **Uso:** somente o **dono** usa o cupom, **uma única vez** (`UPDATE` atômico + `UNIQUE` em `coupon_usages`). O código de outro usuário responde 404, sem revelar que ele existe. Promoção pausada ou vencida bloqueia o uso. No sistema real, quem chamaria seria o serviço de pedidos; aqui a rota simula o pedido.
 - O status `EXPIRED` do cupom é **calculado** a partir do prazo da promoção, e o histórico aceita filtro por status efetivo (`AVAILABLE`, `USED`, `EXPIRED`).
 
+### Troca de senha (estando logado)
+
+`PUT /api/users/me/password` com `{ "currentPassword": "...", "newPassword": "..." }`.
+
+- A **senha atual** é conferida. Se estiver errada, ou se a nova for igual à atual, a resposta é **422 com o campo em `fields`** (`currentPassword` ou `newPassword`), para o front mostrar a mensagem no campo certo. Não é 401 de propósito: o front trata 401 como "sessão expirada" e deslogaria a pessoa.
+- A nova senha segue as mesmas regras do cadastro (8 a 72 caracteres, com letra e número) e é guardada com BCrypt.
+- Ao trocar, a **versão da senha sobe** e **todos os tokens emitidos antes deixam de valer**, inclusive o desta chamada. Por isso a resposta é um `AuthResponse` com um **token novo**: o aparelho que fez a troca continua logado, e os outros (por exemplo, um acesso indevido) são encerrados.
+- Os **links de "esqueci minha senha" ainda ativos** são invalidados, como na redefinição por e-mail.
+- A operação inteira acontece em uma transação: se algo falhar, nada muda.
+
 ### Recuperação de senha
 
 1. `POST /api/auth/forgot-password` com o e-mail. A resposta é **sempre a mesma** (202), exista a conta ou não, para não revelar quais e-mails estão cadastrados. Se a conta existir, um link de uso único, **válido por 30 minutos**, é enviado por e-mail.
@@ -297,7 +307,7 @@ Os erros seguem o formato **`ProblemDetail`** (RFC 9457), sem nunca vazar detalh
 | 403 | Acesso negado para o perfil |
 | 404 | Recurso inexistente (ou que não deve ser revelado, como o cupom de outra pessoa) |
 | 409 | Conflito: e-mail já cadastrado, cupom já resgatado, exclusão bloqueada por vínculos |
-| 422 | Regra de negócio: promoção indisponível ou esgotada, cupom já usado ou expirado |
+| 422 | Regra de negócio: promoção indisponível ou esgotada, cupom já usado ou expirado, senha atual incorreta (com o campo em `fields`) |
 | 500 | Erro inesperado (mensagem genérica; o detalhe fica só no log) |
 
 Exemplo de resposta de validação (resumido):
@@ -325,6 +335,7 @@ São 24 rotas de API, agrupadas como no Swagger.
 | | POST | `/api/auth/forgot-password` (202) | público |
 | | POST | `/api/auth/reset-password` | público |
 | **Users** | GET / PUT | `/api/users/me` | usuário logado |
+| | PUT | `/api/users/me/password` (devolve um token novo) | usuário logado |
 | **Establishments** | GET | `/api/establishments?category=&name=&page=0&size=20&sort=name` | público |
 | | GET | `/api/establishments/{id}` | público |
 | | POST / PUT / DELETE | `/api/establishments[/{id}]` | ADMIN |
@@ -349,6 +360,7 @@ Autenticação: `POST /api/auth/login` devolve um `accessToken` (JWT). Envie-o n
 - **Segredos nunca em claro.** Senhas com BCrypt; tokens de redefinição só como SHA-256; o corpo do e-mail (que contém o link) nunca é registrado no log e o endereço é mascarado nas mensagens de erro.
 - **Sem enumeração de contas na recuperação de senha e no login.** A recuperação de senha responde sempre igual, o login compara a senha mesmo quando o e-mail não existe, e o cupom de outra pessoa responde 404 como se não existisse.
 - **Sessões revogáveis mesmo com JWT.** A lista de `jti` revogados e a versão da senha (`pv`) permitem encerrar sessões no servidor, algo que o JWT puro não oferece.
+- **Troca de senha sem derrubar a sessão atual.** Como a troca invalida todos os tokens, a API devolve um token novo na própria resposta; só os outros aparelhos são desconectados. Os erros de regra (senha atual incorreta) voltam como 422 com o campo em `fields`, nunca como 401.
 - **Efeitos colaterais depois do commit.** O e-mail só sai quando a transação foi confirmada, e em segundo plano.
 - **Tempo injetável.** Um `Clock` é injetado nos services, o que torna testáveis as regras de prazo (promoção vencida, link expirado) sem esperar.
 - **Consultas enxutas.** `@EntityGraph` evita o problema N+1 nas listagens, o histórico de cupons busca as datas de uso de toda a página em uma consulta só, e o ordenamento é validado contra uma lista de campos permitidos.
@@ -415,10 +427,10 @@ curl -X POST http://localhost:8080/api/establishments \
 ./mvnw test
 ```
 
-São **146 testes automatizados** (92 unitários e 54 de integração, contados nos métodos `@Test`):
+São **156 testes automatizados** (96 unitários e 60 de integração, contados nos métodos `@Test`):
 
 - **Unitários** (JUnit 5 e Mockito, sem banco): regras dos services, geração e validação do JWT, revogação de token, versão da senha, envio de e-mail, dados de demonstração e a lista de categorias.
-- **Integração** (Testcontainers): sobem um **PostgreSQL 17 real** em container, aplicam as migrations do Flyway e exercitam a API inteira com autenticação JWT: cadastro e login, permissões por perfil, CORS, catálogo e filtros, ciclo completo de promoções e cupons, logout, recuperação de senha, categorias (incluindo a constraint da V7) e dashboard. Cobrem também a **concorrência**: resgates simultâneos nunca ultrapassam o limite, e duplo clique e uso duplo são barrados.
+- **Integração** (Testcontainers): sobem um **PostgreSQL 17 real** em container, aplicam as migrations do Flyway e exercitam a API inteira com autenticação JWT: cadastro e login, permissões por perfil, CORS, catálogo e filtros, ciclo completo de promoções e cupons, logout, recuperação e troca de senha, categorias (incluindo a constraint do banco) e dashboard. Cobrem também a **concorrência**: resgates simultâneos nunca ultrapassam o limite, e duplo clique e uso duplo são barrados.
 
 Os testes de integração exigem o **Docker em execução** e nunca usam o banco do Neon.
 
@@ -441,15 +453,13 @@ A cada push na `main` e a cada pull request, o **GitHub Actions** (`.github/work
 Limitações conhecidas:
 
 - O **uso do cupom é simulado** por uma rota da API; não existe um serviço de pedidos real.
-- Não há limite de tentativas no login e no cadastro (o limite existe apenas nos pedidos de redefinição de senha: 3 por hora por conta).
+- Não há limite de tentativas no login, no cadastro e na troca de senha (o limite existe apenas nos pedidos de redefinição de senha: 3 por hora por conta). Na troca de senha, isso significa que quem tiver um token válido pode testar senhas atuais sem restrição.
 - O cadastro responde 409 quando o e-mail já existe, o que revela que aquela conta está cadastrada (a recuperação de senha e o login não revelam).
-- Não é possível **trocar a senha estando logado** (só pela recuperação por e-mail).
 - Sem domínio próprio, a entrega dos e-mails de recuperação pode cair na caixa de spam.
 - O plano gratuito do Render hiberna a API por inatividade (veja a nota na [Demonstração](#demonstração)).
 
 Próximos passos:
 
-- Trocar a senha estando logado.
 - Domínio próprio, para melhorar a entrega dos e-mails.
 - Opcional: endpoint para o front buscar a lista de categorias da API, em vez de manter uma cópia.
 
